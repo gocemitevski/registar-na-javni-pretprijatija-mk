@@ -453,7 +453,7 @@ Defaults to `https://pretprijatija.gocemitevski.com` if not set.
 
 - Keep exactly one `<h1>` per page. The site header brand is a `<p>`, page titles use `<h1>`, and cards/sections use `<h2>`/`<h3>`. Registry and filtered pages use a visually hidden `<h1>`.
 - Generated pages set `lang`, `hreflang`, and `og:locale`; the client updates them on SPA navigation in `src/hooks/usePageTitle.jsx`.
-- Filtered/list views keep query parameters such as `year` and `currency`, but canonical URLs omit them.
+- Filtered/list views keep non-default query parameters such as `year` and `currency`, but canonical URLs omit them. Default values (`year` = latest year, `quarter` = 0, default sort/order/currency/base/compare) are omitted from internal links and normalised out of the URL so public URLs match the sitemap and canonical tags.
 - Public URLs use a trailing slash (`/mk/`, `/mk/registry/`, `/mk/company/<slug>/`). GitHub Pages serves directory indexes only in that form and 301s `/mk` → `/mk/`, so canonical tags, `hreflang`, sitemap entries, `Link` targets and `navigate()` calls must all keep the slash. `getPathWithLang` enforces this for generated paths.
 - The root `/` canonicalizes to `/mk/` and redirects client-side to `/mk/`. Unknown paths are `noindex`; the generated `404.html` has no canonical/hreflang, and the client-side `NotFound` adds `noindex`.
 - When adding a route, update `scripts/generate-pages.js` and `scripts/generate-sitemap.js` so the static shell and sitemap stay in sync.
@@ -471,7 +471,7 @@ Defaults to `https://pretprijatija.gocemitevski.com` if not set.
 Analytics uses self-hosted, cookieless Matomo — no cookies or consent banner. Logic lives in `src/utils/matomo.js`:
 
 - `initMatomo()` - queued once from `main.jsx`; pushes `disableCookies`, tracker URL/site ID, and `enableLinkTracking`, then injects `matomo.js` async
-- `trackPageView({ path, title, isUrlNormalization })` - SPA page view; consecutive duplicates are dropped. Normalisation navigations (e.g. `/mk` → `/mk?year=2026`) are suppressed so the same page isn't double-counted
+- `trackPageView({ path, title, isUrlNormalization })` - SPA page view; consecutive duplicates are dropped. Normalisation navigations (e.g. `/mk/?year=2026` → `/mk/`) are suppressed so the same page isn't double-counted
 - `getCurrentPath()` - returns `pathname + search`
 
 Page views are **not** sent on route change. They are sent on the `TITLE_UPDATE_EVENT` dispatched by `updateDocumentMeta`, because company pages only resolve their title after their data loads. When adding a page that sets its own title outside `usePageTitle`, call `updateDocumentMeta` so the page view is reported.
@@ -480,7 +480,7 @@ Tracker URL and site ID default to the production values and can be overridden w
 
 #### Normalisation suppression
 
-List pages (`/mk`, `/mk/registry`) fill in default query params once their data loads, using a replace navigation that only adds defaults to the URL. Those navigations pass `state: URL_NORMALIZATION_STATE` (from `src/utils/url.js`), and `updateDocumentMeta` forwards `location.state.urlNormalization` to the tracker, which skips the view when it is still the same page. Use the same marker if you add another URL normalisation; do **not** infer it from `replace` alone, since user actions such as the company year selector also replace and must still be counted.
+List pages (`/mk/`, `/mk/registry/`, `/mk/compare/`, `/mk/filtered/.../`) remove default query params once their data loads, using a replace navigation that keeps the URL on the clean canonical form. Those navigations pass `state: URL_NORMALIZATION_STATE` (from `src/utils/url.js`), and `updateDocumentMeta` forwards `location.state.urlNormalization` to the tracker, which skips the view when it is still the same page. Use the same marker if you add another URL normalisation; do **not** infer it from `replace` alone, since user actions such as the company year selector also replace and must still be counted.
 
 Two related rules live in the title update:
 

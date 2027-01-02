@@ -3,8 +3,8 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useData } from "../hooks/useData";
 import { useComparisonParams } from "../hooks/useComparisonParams";
-import { buildYearComparison, getYearStats } from "../utils/yearComparison";
-import { buildComparisonQuery, URL_NORMALIZATION_STATE } from "../utils/url";
+import { buildYearComparison, getDefaultComparisonYears, getYearStats } from "../utils/yearComparison";
+import { buildComparisonQuery, URL_NORMALIZATION_STATE, withQuery } from "../utils/url";
 import ComparisonChart from "./ComparisonChart";
 import ComparisonSummary from "./ComparisonSummary";
 import ComparisonTable from "./ComparisonTable";
@@ -33,6 +33,10 @@ function YearComparison() {
     availableYears,
     allMoney,
   );
+  const comparisonDefaults = useMemo(
+    () => getDefaultComparisonYears(availableYears, allMoney),
+    [availableYears, allMoney],
+  );
 
   const comparison = useMemo(() => {
     if (!baseYear || !compareYear) return null;
@@ -59,8 +63,9 @@ function YearComparison() {
       baseYear,
       compareYear,
       location.search,
+      comparisonDefaults,
     );
-    const targetPath = `${location.pathname}${query ? `?${query}` : ""}`;
+    const targetPath = withQuery(location.pathname, query);
     const currentPath = `${location.pathname}${location.search}`;
 
     if (currentPath !== targetPath) {
@@ -75,6 +80,7 @@ function YearComparison() {
     hasError,
     baseYear,
     compareYear,
+    comparisonDefaults,
     location.pathname,
     location.search,
     navigate,

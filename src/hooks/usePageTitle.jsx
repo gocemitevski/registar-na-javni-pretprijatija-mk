@@ -71,7 +71,7 @@ export function computeMeta(location, t) {
 
   const path = location.pathname;
   let title = t("app.title");
-  let description = t("app.description");
+  let description = `${t("app.description")} ${t("app.ministry")}.`;
   let ogTitle = null;
   let ogDescription = null;
 
@@ -126,7 +126,7 @@ export function updateDocumentMeta(
     const companyName = getLocalizedCompanyName(company, lang);
     const companyDescription = getLocalizedCompanyDescription(company, lang);
     meta.title = companyName;
-    meta.description = companyDescription || t("app.description");
+    meta.description = companyDescription || meta.description;
     meta.ogTitle = companyName;
     meta.ogDescription = companyDescription;
   }

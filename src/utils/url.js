@@ -10,16 +10,9 @@ export const DEFAULT_CURRENCY = "MKD";
 // as an extra page view.
 export const URL_NORMALIZATION_STATE = { urlNormalization: true };
 
-export function buildQuery(year, quarter, sort, orderParam, currentSearch = "") {
-  const params = new URLSearchParams(currentSearch);
-  params.delete("year");
-  params.delete("quarter");
-  params.delete("sort");
-  params.delete("order");
-  if (year) params.set("year", year);
-  if (quarter && quarter !== 0) params.set("quarter", quarter.toString());
-  if (sort && sort !== DEFAULT_SORTING) params.set("sort", sort);
-  if (orderParam && orderParam !== DEFAULT_ORDER) params.set("order", orderParam);
+function normalizeParams(params) {
+  const currency = params.get("currency");
+  if (!currency || currency === DEFAULT_CURRENCY) params.delete("currency");
   const sortedParams = new URLSearchParams();
   Array.from(params.keys()).sort().forEach((key) => {
     params.getAll(key).forEach((value) => sortedParams.append(key, value));
@@ -27,24 +20,51 @@ export function buildQuery(year, quarter, sort, orderParam, currentSearch = "") 
   return sortedParams.toString();
 }
 
-export function buildComparisonQuery(baseYear, compareYear, currentSearch = "") {
+export function withQuery(path, query) {
+  return query ? `${path}?${query}` : path;
+}
+
+export function buildQuery(
+  year,
+  quarter,
+  sort,
+  orderParam,
+  currentSearch = "",
+  defaultYear = "",
+) {
+  const params = new URLSearchParams(currentSearch);
+  params.delete("year");
+  params.delete("quarter");
+  params.delete("sort");
+  params.delete("order");
+  if (year && year !== defaultYear) params.set("year", year);
+  if (quarter && quarter !== 0) params.set("quarter", quarter.toString());
+  if (sort && sort !== DEFAULT_SORTING) params.set("sort", sort);
+  if (orderParam && orderParam !== DEFAULT_ORDER) params.set("order", orderParam);
+  return normalizeParams(params);
+}
+
+export function buildComparisonQuery(
+  baseYear,
+  compareYear,
+  currentSearch = "",
+  defaults = {},
+) {
   const params = new URLSearchParams(currentSearch);
   params.delete("base");
   params.delete("compare");
-  if (baseYear) params.set("base", baseYear);
-  if (compareYear) params.set("compare", compareYear);
-  const sortedParams = new URLSearchParams();
-  Array.from(params.keys()).sort().forEach((key) => {
-    params.getAll(key).forEach((value) => sortedParams.append(key, value));
-  });
-  return sortedParams.toString();
+  if (baseYear && baseYear !== defaults.baseYear) params.set("base", baseYear);
+  if (compareYear && compareYear !== defaults.compareYear) {
+    params.set("compare", compareYear);
+  }
+  return normalizeParams(params);
 }
 
 export function buildCompanyQuery(currentSearch = "") {
   const params = new URLSearchParams(currentSearch);
   params.delete("base");
   params.delete("compare");
-  return params.toString();
+  return normalizeParams(params);
 }
 
 export function parseYearParam(locationSearch, availableYears) {

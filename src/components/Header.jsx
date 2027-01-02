@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { socialLinkButtons } from "../utils/socialLinkButtons";
 import { getCanonicalUrl } from "../utils/canonicalUrl";
+import { buildCompanyQuery, withQuery } from "../utils/url";
 import { computeTitle, TITLE_UPDATE_EVENT } from "../hooks/usePageTitle";
 import LanguageSwitcher from "./LanguageSwitcher";
 import LastDataUpdate from "./LastDataUpdate";
@@ -37,7 +38,10 @@ export default function Header() {
     [pageTitle, shareUrl]
   );
 
-  const homePath = `/${currentLang}/${location.search}`;
+  const homePath = withQuery(
+    `/${currentLang}/`,
+    buildCompanyQuery(location.search),
+  );
 
   return (
     <>

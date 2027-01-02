@@ -1,5 +1,5 @@
-import { useMemo, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useMemo, useCallback, useRef } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useData } from "../hooks/useData";
 import { useUrlParams } from "../hooks/useUrlParams";
@@ -8,6 +8,7 @@ import { MONEY_SHEET_COLUMNS } from "../utils/columns";
 import Cards from "./Cards";
 import DataErrorView from "./DataErrorView";
 import Loading from "./Loading";
+import { buildQuery, URL_NORMALIZATION_STATE, withQuery } from "../utils/url";
 
 const FILTERS = {
   "positive-result": (c) => c.totalResult > 0,
@@ -21,6 +22,9 @@ const FILTERS = {
 function FilteredCompanies() {
   const { t } = useTranslation();
   const { filter } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isNavigating = useRef(false);
   const { pretprijatija, allMoney, availableYears, loading, hasError, errorInfo, retry } = useData();
 
   const getQuarters = useCallback(
@@ -34,6 +38,42 @@ function FilteredCompanies() {
   );
 
   const { selectedYear, selectedQuarter } = useUrlParams(availableYears, getQuarters);
+
+  useEffect(() => {
+    if (loading || hasError || !availableYears.length) return;
+    if (isNavigating.current) {
+      isNavigating.current = false;
+      return;
+    }
+
+    const query = buildQuery(
+      selectedYear,
+      selectedQuarter,
+      null,
+      null,
+      location.search,
+      availableYears[0],
+    );
+    const targetPath = withQuery(location.pathname, query);
+    const currentPath = location.pathname + location.search;
+
+    if (currentPath !== targetPath) {
+      isNavigating.current = true;
+      navigate(targetPath, {
+        replace: true,
+        state: URL_NORMALIZATION_STATE,
+      });
+    }
+  }, [
+    loading,
+    hasError,
+    availableYears,
+    selectedYear,
+    selectedQuarter,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
 
   const yearMoney = useMemo(() => {
     return allMoney[selectedYear] || [];

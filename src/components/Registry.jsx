@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useData } from "../hooks/useData";
 import { formatDecimalNumber, sumDecimalNumbers } from "../utils/decimalNumbers";
 import { MONEY_SHEET_COLUMNS } from "../utils/columns";
-import { buildQuery, URL_NORMALIZATION_STATE, sortByField, DEFAULT_SORTING, DEFAULT_ORDER, ASCENDING_ORDER, parseSortingParam, parseOrderParam } from "../utils/url";
+import { buildQuery, URL_NORMALIZATION_STATE, sortByField, DEFAULT_SORTING, DEFAULT_ORDER, ASCENDING_ORDER, parseSortingParam, parseOrderParam, withQuery } from "../utils/url";
 import { useUrlParams } from "../hooks/useUrlParams";
 import Cards from "./Cards";
 import DataErrorView from "./DataErrorView";
@@ -49,7 +49,15 @@ function Registry() {
       return;
     }
 
-    const targetPath = `/${currentLang}/registry/?${buildQuery(selectedYear, selectedQuarter, selectedSorting, selectedOrder, location.search)}`;
+    const query = buildQuery(
+      selectedYear,
+      selectedQuarter,
+      selectedSorting,
+      selectedOrder,
+      location.search,
+      availableYears[0],
+    );
+    const targetPath = withQuery(`/${currentLang}/registry/`, query);
     const currentPath = location.pathname + location.search;
 
     if (currentPath !== targetPath) {

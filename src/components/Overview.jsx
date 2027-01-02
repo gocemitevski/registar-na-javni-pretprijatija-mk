@@ -12,7 +12,7 @@ import {
   formatDecimalNumber,
   sumDecimalNumbers,
 } from "../utils/decimalNumbers";
-import { buildQuery, URL_NORMALIZATION_STATE } from "../utils/url";
+import { buildQuery, URL_NORMALIZATION_STATE, withQuery } from "../utils/url";
 import { INCOME_COLOR, EXPENSES_COLOR, FINRESULT_COLOR } from "../utils/charts";
 import { MONEY_SHEET_COLUMNS } from "../utils/columns";
 import { CURRENCIES } from "../utils/currencies";
@@ -51,7 +51,15 @@ function Overview() {
     }
     if (!availableYears.length) return;
 
-    const targetPath = `/${currentLang}/?${buildQuery(selectedYear, selectedQuarter, null, null, location.search)}`;
+    const query = buildQuery(
+      selectedYear,
+      selectedQuarter,
+      null,
+      null,
+      location.search,
+      availableYears[0],
+    );
+    const targetPath = withQuery(`/${currentLang}/`, query);
     const currentPath = location.pathname + location.search;
 
     if (currentPath !== targetPath) {
@@ -174,6 +182,7 @@ function Overview() {
           money={filteredMoney}
           selectedYear={selectedYear}
           selectedQuarter={selectedQuarter}
+          defaultYear={availableYears[0]}
         />
         {chartData && (
           <OverviewChart

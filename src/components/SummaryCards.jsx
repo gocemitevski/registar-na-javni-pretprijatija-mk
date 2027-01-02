@@ -3,9 +3,10 @@ import { Link, useParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { formatDecimalNumber } from "../utils/decimalNumbers";
 import { MONEY_SHEET_COLUMNS } from "../utils/columns";
+import { buildQuery, withQuery } from "../utils/url";
 import Icon from "./Icon";
 
-function SummaryCards({ money, selectedYear, selectedQuarter }) {
+function SummaryCards({ money, selectedYear, selectedQuarter, defaultYear = "" }) {
   const { t, i18n } = useTranslation();
   const { lang } = useParams();
   const location = useLocation();
@@ -125,14 +126,15 @@ function SummaryCards({ money, selectedYear, selectedQuarter }) {
   ];
 
   const getLink = (filter) => {
-    const params = new URLSearchParams(location.search);
-    params.set("year", selectedYear);
-    if (selectedQuarter > 0) {
-      params.set("quarter", selectedQuarter.toString());
-    } else {
-      params.delete("quarter");
-    }
-    return `/${currentLang}/filtered/${filter}/?${params.toString()}`;
+    const query = buildQuery(
+      selectedYear,
+      selectedQuarter,
+      null,
+      null,
+      location.search,
+      defaultYear,
+    );
+    return withQuery(`/${currentLang}/filtered/${filter}/`, query);
   };
 
   const cardValues = [

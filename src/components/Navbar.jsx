@@ -15,6 +15,7 @@ import {
   DEFAULT_CURRENCY,
   parseSortingParam,
   parseOrderParam,
+  withQuery,
 } from "../utils/url";
 import {
   getDefaultComparisonYears,
@@ -115,16 +116,29 @@ export default function Navbar({
     showSortingFilters,
   ]);
 
-  const compareCurrency = new URLSearchParams(location.search).get("currency");
+  const defaultYear = availableYears[0];
+  const compareCurrency =
+    selectedCurrency !== DEFAULT_CURRENCY ? selectedCurrency : "";
   const isComparePage = /^\/(mk|en)\/compare\/?$/.test(location.pathname);
-  const comparePath = `/${currentLang}/compare/${compareCurrency ? `?currency=${compareCurrency}` : ""}`;
+  const comparePath = withQuery(
+    `/${currentLang}/compare/`,
+    compareCurrency ? `currency=${compareCurrency}` : "",
+  );
   // The comparison page has no single year/quarter, so leaving it keeps only
   // the currency like the comparison link itself.
-  const navSearch = isComparePage
+  const navQuery = isComparePage
     ? compareCurrency
-      ? `?currency=${compareCurrency}`
+      ? `currency=${compareCurrency}`
       : ""
-    : `?${buildQuery(selectedYear, selectedQuarter, selectedSorting, selectedOrder, location.search)}`;
+    : buildQuery(
+        selectedYear,
+        selectedQuarter,
+        selectedSorting,
+        selectedOrder,
+        location.search,
+        defaultYear,
+      );
+  const navSearch = navQuery ? `?${navQuery}` : "";
   const overviewPath = `/${currentLang}/${navSearch}`;
   const registryPath = `/${currentLang}/registry/${navSearch}`;
   const aboutPath = `/${currentLang}/about/`;
@@ -147,44 +161,66 @@ export default function Navbar({
       : 0;
     const orderToUse =
       selectedSorting !== DEFAULT_SORTING ? selectedOrder : DEFAULT_ORDER;
-    if (showSortingFilters) {
-      navigate(
-        `/${currentLang}/registry/?${buildQuery(newYear, quarterToUse, selectedSorting, orderToUse, location.search)}`,
-      );
-    } else {
-      navigate(
-        `/${currentLang}/?${buildQuery(newYear, quarterToUse, DEFAULT_SORTING, DEFAULT_ORDER, location.search)}`,
-      );
-    }
+    const query = buildQuery(
+      newYear,
+      quarterToUse,
+      showSortingFilters ? selectedSorting : DEFAULT_SORTING,
+      showSortingFilters ? orderToUse : DEFAULT_ORDER,
+      location.search,
+      defaultYear,
+    );
+    navigate(
+      withQuery(
+        `/${currentLang}/${showSortingFilters ? "registry/" : ""}`,
+        query,
+      ),
+    );
   };
 
   const handleQuarterChange = (e) => {
     const newQuarter = parseInt(e.target.value, 10);
     const orderToUse =
       selectedSorting !== DEFAULT_SORTING ? selectedOrder : DEFAULT_ORDER;
-    if (showSortingFilters) {
-      navigate(
-        `/${currentLang}/registry/?${buildQuery(selectedYear, newQuarter, selectedSorting, orderToUse, location.search)}`,
-      );
-    } else {
-      navigate(
-        `/${currentLang}/?${buildQuery(selectedYear, newQuarter, DEFAULT_SORTING, DEFAULT_ORDER, location.search)}`,
-      );
-    }
+    const query = buildQuery(
+      selectedYear,
+      newQuarter,
+      showSortingFilters ? selectedSorting : DEFAULT_SORTING,
+      showSortingFilters ? orderToUse : DEFAULT_ORDER,
+      location.search,
+      defaultYear,
+    );
+    navigate(
+      withQuery(
+        `/${currentLang}/${showSortingFilters ? "registry/" : ""}`,
+        query,
+      ),
+    );
   };
 
   const handleSortingChange = (e) => {
     const newSorting = e.target.value;
-    navigate(
-      `/${currentLang}/registry/?${buildQuery(selectedYear, selectedQuarter, newSorting, DEFAULT_ORDER, location.search)}`,
+    const query = buildQuery(
+      selectedYear,
+      selectedQuarter,
+      newSorting,
+      DEFAULT_ORDER,
+      location.search,
+      defaultYear,
     );
+    navigate(withQuery(`/${currentLang}/registry/`, query));
   };
 
   const handleOrderChange = (e) => {
     const newOrder = e.target.value;
-    navigate(
-      `/${currentLang}/registry/?${buildQuery(selectedYear, selectedQuarter, selectedSorting, newOrder, location.search)}`,
+    const query = buildQuery(
+      selectedYear,
+      selectedQuarter,
+      selectedSorting,
+      newOrder,
+      location.search,
+      defaultYear,
     );
+    navigate(withQuery(`/${currentLang}/registry/`, query));
   };
 
   const pickAlternativeYear = (year) => {
@@ -235,20 +271,15 @@ export default function Navbar({
         comparisonDefaults.baseYear,
         comparisonDefaults.compareYear,
         "",
+        comparisonDefaults,
       );
-      navigate(`/${currentLang}/compare/${query ? `?${query}` : ""}`);
+      navigate(withQuery(`/${currentLang}/compare/`, query));
       return;
     }
 
-    const defaultYear = availableYears[0];
-    const params = new URLSearchParams();
-    params.set("year", defaultYear);
-    params.delete("currency");
-    if (showSortingFilters) {
-      navigate(`/${currentLang}/registry/?${params.toString()}`);
-    } else {
-      navigate(`/${currentLang}/?${params.toString()}`);
-    }
+    navigate(
+      `/${currentLang}/${showSortingFilters ? "registry/" : ""}`,
+    );
   };
 
   return (
